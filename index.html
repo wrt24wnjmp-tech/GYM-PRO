@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GYM PRO">
+<title>GYM PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d12;color:white;font-family:Arial,sans-serif;padding:18px 16px 110px}
+.app{max-width:650px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 0 25px}
+.logo{font-size:28px;font-weight:900;letter-spacing:2px}
+.logo span{color:#b5ff43}
+.muted{color:#888;font-size:13px}
+h2{font-size:21px;margin:25px 0 15px}
+h3{margin:10px 0}
+.hero{background:linear-gradient(130deg,#29391c,#151c12);padding:23px;border-radius:20px;border:1px solid #35432a}
+.hero h1{font-size:28px}
+button{border:0;border-radius:12px;padding:13px 17px;background:#b5ff43;color:#111;font-weight:bold;cursor:pointer}
+.secondary{background:#292d38;color:white}
+.card{background:#171a22;border:1px solid #292d38;border-radius:17px;padding:17px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.muscle{cursor:pointer}
+.emoji{font-size:27px}
+input,select{background:#242832;color:white;border:1px solid #373d4a;padding:13px;border-radius:11px;width:100%;margin:8px 0}
+.hidden{display:none!important}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151820;border-top:1px solid #30343d;display:flex;justify-content:space-around;padding:12px 4px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.nav button{background:transparent;color:#999;padding:8px 5px;font-size:11px;flex:1}
+.nav button.active{color:#b5ff43}
+.nav span{display:block;font-size:20px;margin-bottom:4px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:15px}
+.day{text-align:center;padding:12px 2px;border-radius:10px;background:#171a22;font-size:13px;min-height:40px}
+.day.head{background:transparent;color:#888}
+.day.today{border:1px solid #b5ff43}
+.day.selected{background:#b5ff43;color:#111;font-weight:bold}
+.day.has{position:relative}
+.day.has:after{content:"";width:5px;height:5px;border-radius:50%;background:#b5ff43;position:absolute;bottom:3px;left:calc(50% - 2px)}
+.exercise{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#171a22;padding:15px;border-radius:13px;margin:10px 0}
+.exercise small{display:block;color:#999;margin-top:6px}
+.exercise.done{border:1px solid #b5ff43}
+.stat{background:#171a22;border-radius:15px;padding:18px}
+.stat strong{color:#b5ff43;font-size:28px}
+.progress{height:8px;background:#292d38;border-radius:10px;margin:15px 0;overflow:hidden}
+.progress div{height:100%;background:#b5ff43}
+.history-item{padding:14px 0;border-bottom:1px solid #292d38}
+footer{text-align:center;color:#666;font-size:11px;margin:30px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div>
+<div class="logo">GYM <span>PRO</span></div>
+<div class="muted">ТВОЙ СПОРТИВНЫЙ ДНЕВНИК</div>
+</div>
+<div style="font-size:28px">🏆</div>
+</header>
+
+<section id="home">
+<div class="hero">
+<div style="color:#b5ff43">ТВОЙ СПОРТИВНЫЙ ПУТЬ</div>
+<h1>Время тренироваться!</h1>
+<p class="muted">Планируй тренировки, следи за прогрессом и не забывай отдыхать.</p>
+<button onclick="showPage('calendar')">Мой календарь →</button>
+</div>
+<h2>Выбери группу мышц</h2>
+<div class="grid" id="muscles"></div>
+<h2>Моя статистика</h2>
+<div class="grid">
+<div class="stat"><strong id="total">0</strong><p class="muted">Упражнений выполнено</p></div>
+<div class="stat"><strong id="sessions">0</strong><p class="muted">Тренировок завершено</p></div>
+</div>
+</section>
+
+<section id="calendar" class="hidden">
+<h2>📅 Календарь тренировок</h2>
+<div class="card">
+<div style="display:flex;align-items:center;gap:10px">
+<button class="secondary" onclick="changeMonth(-1)">←</button>
+<h3 id="monthTitle" style="flex:1;text-align:center"></h3>
+<button class="secondary" onclick="changeMonth(1)">→</button>
+</div>
+<div class="calendar" id="calendarGrid"></div>
+</div>
+<h3 id="selectedDateTitle"></h3>
+<div class="card">
+<p class="muted">План на выбранный день</p>
+<select id="plannedWorkout">
+<option value="">Выбери тренировку</option>
+<option>Грудь</option><option>Спина</option>
+<option>Руки</option><option>Ноги</option>
+<option>Плечи</option><option>Пресс</option>
+<option>Отдых</option>
+</select>
+<button style="width:100%" onclick="savePlan()">Сохранить план</button>
+<p id="planInfo" class="muted"></p>
+</div>
+</section>
+
+<section id="reminders" class="hidden">
+<h2>🔔 Напоминания</h2>
+<div class="card">
+<h3>Время тренировки</h3>
+<p class="muted">Выбери удобное время.</p>
+<input type="time" id="reminderTime" value="18:00">
+<label style="display:flex;gap:10px;align-items:center">
+<input type="checkbox" id="reminderEnabled" checked style="width:auto">
+Включить напоминания
+</label>
+<button style="width:100%" onclick="saveReminder()">Сохранить настройки</button>
+<button class="secondary" style="width:100%;margin-top:10px" onclick="requestNotifications()">Разрешить уведомления</button>
+<p id="notificationStatus" class="muted"></p>
+</div>
+<div class="hero" style="margin-top:15px">
+<h3>💡 Не забывай об отдыхе</h3>
+<p class="muted">Восстановление так же важно, как тренировки.</p>
+</div>
+</section>
+
+<section id="history" class="hidden">
+<h2>📊 История тренировок</h2>
+<div class="card">
+<div class="grid">
+<div><strong id="historyTotal">0</strong><p class="muted">Упражнений</p></div>
+<div><strong id="historySessions">0</strong><p class="muted">Тренировок</p></div>
+</div>
+<div id="historyList"></div>
+</div>
+</section>
+
+<section id="workout" class="hidden">
+<button class="secondary" onclick="showPage('home')">← Назад</button>
+<h2 id="workoutTitle"></h2>
+<p class="muted" id="workoutDesc"></p>
+<div class="progress"><div id="progressBar" style="width:0%"></div></div>
+<p class="muted" id="progressText"></p>
+<div id="exerciseList"></div>
+<button style="width:100%;margin-top:20px" onclick="finishWorkout()">Завершить тренировку ✓</button>
+</section>
+
+<footer>GYM PRO © 2026</footer>
+</div>
+
+<nav class="nav">
+<button class="active" onclick="showPage('home',this)"><span>🏠</span>Главная</button>
+<button onclick="showPage('calendar',this)"><span>📅</span>Календарь</button>
+<button onclick="showPage('reminders',this)"><span>🔔</span>Напоминания</button>
+<button onclick="showPage('history',this)"><span>📊</span>История</button>
+</nav>
+
+<script>
+const plans=[
+{name:"Грудь",icon:"🏋️",items:[["Отжимания","2 × 8–12"],["Жим в тренажёре","2 × 10"],["Сведение рук","2 × 10"]]},
+{name:"Спина",icon:"🦍",items:[["Тяга верхнего блока","2 × 10"],["Горизонтальная тяга","2 × 10"],["Тяга гантели","2 × 10"]]},
+{name:"Руки",icon:"💪",items:[["Сгибание рук с гантелями","2 × 10"],["Разгибание рук на блоке","2 × 10"],["Молотковые сгибания","2 × 10"]]},
+{name:"Ноги",icon:"🦵",items:[["Приседания без веса","2 × 10"],["Разгибание ног","2 × 10"],["Сгибание ног","2 × 10"]]},
+{name:"Плечи",icon:"⚡",items:[["Жим в тренажёре","2 × 10"],["Подъём гантелей в стороны","2 × 10"],["Обратная бабочка","2 × 10"]]},
+{name:"Пресс",icon:"🔥",items:[["Планка","2 × 15–30 сек"],["Dead bug","2 × 8"],["Скручивания","2 × 10"]]}
+];
+
+function dateKey(d){
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+const todayKey=()=>dateKey(new Date());
+
+function load(){
+try{return JSON.parse(localStorage.getItem("gympro_v2"))||{}}
+catch(e){return {}}
+}
+let data=load();
+data.total=data.total||0;
+data.sessions=data.sessions||0;
+data.plans=data.plans||{};
+data.history=data.history||[];
+data.reminder=data.reminder||{time:"18:00",enabled:true,last:""};
+data.checked=data.checked||{};
+
+function save(){
+try{localStorage.setItem("gympro_v2",JSON.stringify(data))}
+catch(e){alert("Не удалось сохранить данные. Проверь свободное место в браузере.")}
+updateStats();
+}
+
+function showPage(id,btn){
+document.querySelectorAll(".app section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+if(btn)btn.classList.add("active");
+if(id==="calendar")renderCalendar();
+if(id==="history")renderHistory();
+if(id==="reminders")loadReminder();
+window.scrollTo(0,0);
+}
+
+function updateStats(){
+document.getElementById("total").textContent=data.total;
+document.getElementById("sessions").textContent=data.sessions;
+document.getElementById("historyTotal").textContent=data.total;
+document.getElementById("historySessions").textContent=data.sessions;
+}
+
+function createMuscles(){
+const box=document.getElementById("muscles");
+plans.forEach((p,i)=>{
+const el=document.createElement("div");
+el.className="card muscle";
+el.innerHTML=`<div class="emoji">${p.icon}</div><h3>${p.name}</h3><p class="muted">Открыть тренировку →</p>`;
+el.onclick=()=>openWorkout(i);
+box.appendChild(el);
+});
+}
+
+let current=null;
+let checked=[];
+
+function openWorkout(i){
+current=i;
+checked=[...(data.checked[i]||[])];
+document.querySelectorAll(".app section").forEach(s=>s.classList.add("hidden"));
+document.getElementById("workout").classList.remove("hidden");
+document.getElementById("workoutTitle").textContent=plans[i].icon+" "+plans[i].name;
+document.getElementById("workoutDesc").textContent="Выполняй упражнения в комфортном темпе.";
+renderExercises();
+window.scrollTo(0,0);
+}
+
+function renderExercises(){
+const box=document.getElementById("exerciseList");
+box.innerHTML="";
+plans[current].items.forEach((item,i)=>{
+const done=checked.includes(i);
+const el=document.createElement("div");
+el.className="exercise "+(done?"done":"");
+el.innerHTML=`<div><b>${item[0]}</b><small>${item[1]}</small></div><button class="${done?"secondary":""}">${done?"✓":"Готово"}</button>`;
+el.querySelector("button").onclick=()=>{
+checked=done?checked.filter(x=>x!==i):[...checked,i];
+data.checked[current]=checked;
+save();
+renderExercises();
+};
+box.appendChild(el);
+});
+const percent=Math.round(checked.length/plans[current].items.length*100);
+document.getElementById("progressBar").style.width=percent+"%";
+document.getElementById("progressText").textContent=percent+"% выполнено";
+}
+
+function finishWorkout(){
+if(!checked.length){alert("Отметь выполненные упражнения.");return;}
+const count=checked.length;
+data.total+=count;
+data.sessions++;
+data.history.unshift({date:todayKey(),name:plans[current].name,count});
+data.checked[current]=[];
+save();
+alert("Тренировка сохранена! Отличная работа 💪");
+showPage("home",document.querySelector(".nav button"));
+}
+
+// КАЛЕНДАРЬ
+let month=new Date().getMonth();
+let year=new Date().getFullYear();
+let selected=todayKey();
+
+function changeMonth(n){
+month+=n;
+if(month<0){month=11;year--}
+if(month>11){month=0;year++}
+renderCalendar();
+}
+
+function renderCalendar(){
+const names=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+document.getElementById("monthTitle").textContent=names[month]+" "+year;
+const grid=document.getElementById("calendarGrid");
+grid.innerHTML="";
+["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(x=>{
+const e=document.createElement("div");
+e.className="day head";
+e.textContent=x;
+grid.appendChild(e);
+});
+const first=new Date(year,month,1);
+const offset=(first.getDay()+6)%7;
+for(let i=0;i<offset;i++)grid.appendChild(document.createElement("div"));
+const count=new Date(year,month+1,0).getDate();
+for(let d=1;d<=count;d++){
+const date=dateKey(new Date(year,month,d));
+const el=document.createElement("div");
+el.className="day";
+if(date===todayKey())el.classList.add("today");
+if(date===selected)el.classList.add("selected");
+if(data.plans[date])el.classList.add("has");
+el.textContent=d;
+el.onclick=()=>{selected=date;renderCalendar()};
+grid.appendChild(el);
+}
+const selectedDate=new Date(year,month,Number(selected.slice(8)));
+document.getElementById("selectedDateTitle").textContent=selectedDate.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+document.getElementById("plannedWorkout").value=data.plans[selected]||"";
+document.getElementById("planInfo").textContent=data.plans[selected]?"Запланировано: "+data.plans[selected]:"На этот день план пока не создан.";
+}
+
+function savePlan(){
+const val=document.getElementById("plannedWorkout").value;
+if(val)data.plans[selected]=val;
+else delete data.plans[selected];
+save();
+renderCalendar();
+}
+
+// ИСТОРИЯ
+function renderHistory(){
+const box=document.getElementById("historyList");
+box.innerHTML="";
+if(!data.history.length){
+box.textContent="Тренировок пока нет. Начни с первой!";
+return;
+}
+data.history.forEach(h=>{
+const el=document.createElement("div");
+el.className="history-item";
+el.innerHTML=`<b>${h.name}</b><p class="muted">${h.date} · ${h.count} упражнений</p>`;
+box.appendChild(el);
+});
+}
+
+// НАПОМИНАНИЯ
+function loadReminder(){
+document.getElementById("reminderTime").value=data.reminder.time;
+document.getElementById("reminderEnabled").checked=data.reminder.enabled;
+document.getElementById("notificationStatus").textContent="Разрешение браузера: "+("Notification" in window?Notification.permission:"не поддерживается");
+}
+
+function saveReminder(){
+data.reminder.time=document.getElementById("reminderTime").value;
+data.reminder.enabled=document.getElementById("reminderEnabled").checked;
+save();
+alert("Настройки напоминаний сохранены!");
+}
+
+async function requestNotifications(){
+if(!("Notification" in window)){
+alert("Браузер не поддерживает уведомления.");
+return;
+}
+const result=await Notification.requestPermission();
+document.getElementById("notificationStatus").textContent="Разрешение: "+result;
+if(result==="granted")alert("Уведомления разрешены!");
+}
+
+function checkReminder(){
+if(!data.reminder.enabled)return;
+if(!("Notification" in window)||Notification.permission!=="granted")return;
+const now=new Date();
+const time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+const today=todayKey();
+if(time===data.reminder.time&&data.reminder.last!==today){
+data.reminder.last=today;
+save();
+new Notification("GYM PRO 💪",{body:"Время проверить свой план тренировок!"});
+}
+}
+setInterval(checkReminder,30000);
+
+createMuscles();
+updateStats();
+</script>
+</body>
+</html>
